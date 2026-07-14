@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>제약뉴스 대본 메이커</title>
+<style>
+  :root {
+    --navy: #131E45;
+    --navy-2: #1E2C5C;
+    --accent: #FF6F3C;
+    --accent-2: #4C6FE0;
+    --bg: #F5F6FA;
+    --card: #FFFFFF;
+    --text: #1B1F2A;
+    --text-dim: #6B7280;
+    --border: #E4E7EE;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy), var(--navy-2));
+    color: white;
+    padding: 28px 20px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  header p {
+    margin: 0;
+    font-size: 13px;
+    color: #B9C2E0;
+  }
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 16px 16px 100px;
+  }
+  .action-row {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-primary {
+    flex: 1;
+    background: var(--accent);
+    color: white;
+    padding: 13px 16px;
+    font-size: 14.5px;
+  }
+  .btn-secondary {
+    background: white;
+    color: var(--navy);
+    border: 1.5px solid var(--border);
+    padding: 13px 16px;
+    font-size: 14.5px;
+  }
+  .btn-add {
+    width: 100%;
+    background: transparent;
+    border: 1.5px dashed #C7CCDA;
+    color: var(--text-dim);
+    padding: 12px;
+    font-size: 13.5px;
+    margin-top: 10px;
+  }
+  #newsList { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 14px 14px 14px 12px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .card.top3 { border-color: #FFD1B8; background: #FFF9F5; }
+  .checkbox-wrap {
+    display: flex;
+    align-items: center;
+    height: 24px;
+    padding-top: 2px;
+  }
+  input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--accent);
+  }
+  .card-body { flex: 1; min-width: 0; }
+  .badge-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .badge-top {
+    background: var(--accent);
+    color: white;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 20px;
+  }
+  .badge-source {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .badge-manual {
+    font-size: 10.5px;
+    color: var(--accent-2);
+    font-weight: 700;
+  }
+  .card-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+    word-break: keep-all;
+  }
+  .card-title a { color: var(--text); text-decoration: none; }
+  .card-title a:hover { text-decoration: underline; }
+  .remove-btn {
+    background: none;
+    border: none;
+    color: #C7CCDA;
+    font-size: 18px;
+    padding: 0 2px;
+    line-height: 1;
+  }
+  #emptyState, #loadingState {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 60px 20px;
+    font-size: 14px;
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 3px solid #E4E7EE;
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .sticky-footer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-top: 1px solid var(--border);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 10px;
+    z-index: 20;
+  }
+  .btn-generate {
+    flex: 1;
+    background: var(--navy);
+    color: white;
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+  .btn-generate:disabled { opacity: 0.4; }
+  .count-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    background: var(--bg);
+    border-radius: 10px;
+    font-weight: 800;
+    color: var(--navy);
+    font-size: 14px;
+  }
+
+  /* 모달 */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(19,30,69,0.55);
+    display: none;
+    align-items: flex-end;
+    z-index: 30;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .modal h2 { margin: 0 0 14px; font-size: 17px; }
+  .modal label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin: 12px 0 5px;
+  }
+  .modal input {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .modal-buttons { display: flex; gap: 8px; margin-top: 20px; }
+  .modal-buttons button { flex: 1; padding: 13px; font-size: 14px; }
+
+  .script-box {
+    background: var(--navy);
+    color: white;
+    border-radius: var(--radius);
+    padding: 20px;
+    font-size: 15px;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: keep-all;
+  }
+  .script-meta {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 10px 2px 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .toast {
+    position: fixed;
+    bottom: 90px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--navy);
+    color: white;
+    padding: 10px 18px;
+    border-radius: 30px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 40;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📰 제약뉴스 대본 메이커</h1>
+  <p id="dateLabel">오늘 날짜 불러오는 중...</p>
+</header>
+
+<div class="container">
+  <div class="action-row">
+    <button class="btn-primary" id="fetchBtn">오늘 뉴스 가져오기</button>
+    <button class="btn-secondary" id="resetBtn">초기화</button>
+  </div>
+
+  <div id="emptyState">
+    아직 불러온 기사가 없어요.<br>
+    <b>"오늘 뉴스 가져오기"</b>를 눌러 시작하세요.
+  </div>
+
+  <div id="loadingState" style="display:none;">
+    <div class="spinner"></div>
+    약업신문 · 데일리팜 · 메디파나 · 히트뉴스<br>수집하고 중요도 정리하는 중...
+  </div>
+
+  <div id="newsList"></div>
+
+  <button class="btn-add" id="addManualBtn" style="display:none;">＋ 기사 직접 추가</button>
+</div>
+
+<div class="sticky-footer" id="footer" style="display:none;">
+  <div class="count-pill" id="countPill">0개</div>
+  <button class="btn-generate" id="generateBtn" disabled>🎬 대본 만들기</button>
+</div>
+
+<!-- 기사 직접 추가 모달 -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <h2>기사 직접 추가</h2>
+    <label>언론사 / 출처</label>
+    <input type="text" id="manualSource" placeholder="예: 약사공론">
+    <label>기사 제목</label>
+    <input type="text" id="manualTitle" placeholder="기사 제목을 입력하세요">
+    <label>링크 (선택)</label>
+    <input type="text" id="manualLink" placeholder="https://...">
+    <div class="modal-buttons">
+      <button class="btn-secondary" id="cancelManualBtn">취소</button>
+      <button class="btn-primary" id="confirmManualBtn">추가하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 대본 결과 모달 -->
+<div class="modal-overlay" id="scriptModal">
+  <div class="modal">
+    <h2>🎬 오늘의 영상 대본</h2>
+    <div class="script-meta">
+      <span id="scriptArticleCount"></span>
+      <span id="scriptCharCount"></span>
+    </div>
+    <div class="script-box" id="scriptText"></div>
+    <div class="modal-buttons">
+      <button class="btn-secondary" id="closeScriptBtn">닫기</button>
+      <button class="btn-primary" id="copyScriptBtn">복사하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let articles = []; // { source, title, link, rank, isTop3, checked, manual }
+
+  const dateLabel = document.getElementById('dateLabel');
+  const fetchBtn = document.getElementById('fetchBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const emptyState = document.getElementById('emptyState');
+  const loadingState = document.getElementById('loadingState');
+  const newsList = document.getElementById('newsList');
+  const addManualBtn = document.getElementById('addManualBtn');
+  const footer = document.getElementById('footer');
+  const countPill = document.getElementById('countPill');
+  const generateBtn = document.getElementById('generateBtn');
+  const addModal = document.getElementById('addModal');
+  const scriptModal = document.getElementById('scriptModal');
+  const toast = document.getElementById('toast');
+
+  const todayStr = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+  dateLabel.textContent = todayStr + ' · 약업신문 · 데일리팜 · 메디파나 · 히트뉴스';
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(function () { toast.classList.remove('show'); }, 2200);
+  }
+
+  fetchBtn.addEventListener('click', async function () {
+    emptyState.style.display = 'none';
+    loadingState.style.display = 'block';
+    newsList.innerHTML = '';
+    footer.style.display = 'none';
+    addManualBtn.style.display = 'none';
+    fetchBtn.disabled = true;
+
+    try {
+      const res = await fetch('/.netlify/functions/get-news');
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      articles = (data.articles || []).map(function (a) {
+        return Object.assign({}, a, { checked: a.isTop3, manual: false });
+      });
+
+      loadingState.style.display = 'none';
+      addManualBtn.style.display = 'block';
+      footer.style.display = 'flex';
+      render();
+
+      if (articles.length === 0) {
+        showToast('최근 24시간 내 새 기사가 없어요.');
+      }
+    } catch (e) {
+      loadingState.style.display = 'none';
+      emptyState.style.display = 'block';
+      emptyState.textContent = '기사를 불러오지 못했어요. 잠시 후 다시 시도해주세요.';
+      showToast('오류: ' + e.message);
+    }
+    fetchBtn.disabled = false;
+  });
+
+  resetBtn.addEventListener('click', function () {
+    articles = [];
+    newsList.innerHTML = '';
+    footer.style.display = 'none';
+    addManualBtn.style.display = 'none';
+    emptyState.style.display = 'block';
+    emptyState.innerHTML = '아직 불러온 기사가 없어요.<br><b>"오늘 뉴스 가져오기"</b>를 눌러 시작하세요.';
+  });
+
+  function render() {
+    newsList.innerHTML = '';
+    articles.forEach(function (a, idx) {
+      const card = document.createElement('div');
+      card.className = 'card' + (a.isTop3 ? ' top3' : '');
+
+      const titleHtml = a.link
+        ? '<a href="' + a.link + '" target="_blank" rel="noopener">' + escapeHtml(a.title) + '</a>'
+        : escapeHtml(a.title);
+
+      card.innerHTML =
+        '<div class="checkbox-wrap"><input type="checkbox" data-idx="' + idx + '" ' + (a.checked ? 'checked' : '') + '></div>' +
+        '<div class="card-body">' +
+          '<div class="badge-row">' +
+            (a.isTop3 ? '<span class="badge-top">TOP ' + a.rank + '</span>' : '') +
+            (a.manual ? '<span class="badge-manual">직접추가</span>' : '<span class="badge-source">' + escapeHtml(a.source || '') + '</span>') +
+          '</div>' +
+          '<p class="card-title">' + titleHtml + '</p>' +
+        '</div>' +
+        (a.manual ? '<button class="remove-btn" data-remove="' + idx + '">✕</button>' : '');
+
+      newsList.appendChild(card);
+    });
+
+    newsList.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        articles[+cb.dataset.idx].checked = cb.checked;
+        updateFooter();
+      });
+    });
+    newsList.querySelectorAll('[data-remove]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        articles.splice(+btn.dataset.remove, 1);
+        render();
+        updateFooter();
+      });
+    });
+
+    updateFooter();
+  }
+
+  function updateFooter() {
+    const checkedCount = articles.filter(function (a) { return a.checked; }).length;
+    countPill.textContent = checkedCount + '개';
+    generateBtn.disabled = checkedCount === 0;
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  // 기사 직접 추가
+  addManualBtn.addEventListener('click', function () {
+    document.getElementById('manualSource').value = '';
+    document.getElementById('manualTitle').value = '';
+    document.getElementById('manualLink').value = '';
+    addModal.classList.add('open');
+  });
+  document.getElementById('cancelManualBtn').addEventListener('click', function () {
+    addModal.classList.remove('open');
+  });
+  document.getElementById('confirmManualBtn').addEventListener('click', function () {
+    const source = document.getElementById('manualSource').value.trim();
+    const title = document.getElementById('manualTitle').value.trim();
+    const link = document.getElementById('manualLink').value.trim();
+    if (!title) { showToast('기사 제목을 입력해주세요.'); return; }
+    articles.push({ source: source || '직접추가', title: title, link: link, isTop3: false, manual: true, checked: true });
+    addModal.classList.remove('open');
+    render();
+  });
+
+  // 대본 생성
+  generateBtn.addEventListener('click', async function () {
+    const selected = articles.filter(function (a) { return a.checked; });
+    if (selected.length === 0) return;
+
+    generateBtn.disabled = true;
+    generateBtn.textContent = '생성 중...';
+
+    try {
+      const res = await fetch('/.netlify/functions/generate-script', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ articles: selected.map(function (a) { return { source: a.source, title: a.title, link: a.link }; }) }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      document.getElementById('scriptText').textContent = data.script;
+      document.getElementById('scriptArticleCount').textContent = '기사 ' + selected.length + '개 반영';
+      document.getElementById('scriptCharCount').textContent = data.script.length + '자';
+      scriptModal.classList.add('open');
+    } catch (e) {
+      showToast('대본 생성 실패: ' + e.message);
+    }
+
+    generateBtn.disabled = false;
+    generateBtn.textContent = '🎬 대본 만들기';
+  });
+
+  document.getElementById('closeScriptBtn').addEventListener('click', function () {
+    scriptModal.classList.remove('open');
+  });
+  document.getElementById('copyScriptBtn').addEventListener('click', function () {
+    const text = document.getElementById('scriptText').textContent;
+    navigator.clipboard.writeText(text).then(function () {
+      showToast('대본이 복사되었습니다.');
+    }).catch(function () {
+      showToast('복사에 실패했어요. 직접 선택해서 복사해주세요.');
+    });
+  });
+</script>
+
+</body>
+</html>
